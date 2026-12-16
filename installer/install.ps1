@@ -4,12 +4,16 @@ param(
     [string]$InstallDir = (Join-Path $env:LOCALAPPDATA 'Programs\S-Bob-ombs'),
     [string]$WorkDir = (Join-Path $env:LOCALAPPDATA 'S-Bob-ombs-build'),
     [switch]$OwnsGame,     # confirmation d'achat sans question
-    [switch]$NoShortcut
+    [switch]$NoShortcut,
+    [switch]$Quiet         # aucune question de nettoyage : les outils, le paquet et le kit sont gardés
 )
 $ErrorActionPreference = 'Stop'
 $kit = Split-Path $PSScriptRoot -Parent
 # SHA-256 du Default.xex pour lequel le portage a été écrit.
 $XexHash = 'EAF100193C12BCE1BDD6CB57FFA49608A371B33B4D7D8ABFEDEE3F7AD4C80568'
+
+$toolList = Join-Path $WorkDir 'outils-installes.txt'
+function Ask-Yes($question) { -not $Quiet -and (Read-Host "$question (o/N)") -eq 'o' }
 
 function Say($text) { Write-Host "`n== $text" -ForegroundColor Cyan }
 
@@ -32,6 +36,11 @@ function Offer-Install($label, $id, $extraArgs) {
     if ((Read-Host "L'installer maintenant avec winget ? (o/n)") -ne 'o') { throw "$label est nécessaire." }
     $a = @('install', '--id', $id, '-e') + $extraArgs
     & winget @a
+    # On retient ce que CE script a installé : seuls ces outils pourront être désinstallés à la fin.
+    if ($LASTEXITCODE -eq 0) {
+        New-Item -ItemType Directory -Force $WorkDir | Out-Null
+        Add-Content $toolList "$id|$label" -Encoding UTF8
+    }
 }
 
 Say 'S-Bob-ombs - portage PC non officiel de Scott Pilgrim vs. The World: The Game'
@@ -142,6 +151,42 @@ if (-not $NoShortcut) {
     $link.WorkingDirectory = $InstallDir
     $link.Save()
 }
+Say 'Nettoyage'
+# Dossier de travail : uniquement ce que ce script y a créé.
+$tools = @()
+if (Test-Path $toolList) { $tools = @(Get-Content $toolList -Encoding UTF8 | Select-Object -Unique) }
+foreach ($item in 'project', 'sdk', 'rexglue-sdk-0.15.0-win-amd64.zip', 'build.cmd', 'build.log', 'outils-installes.txt') {
+    $path = Join-Path $WorkDir $item
+    if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Recurse -Force -ErrorAction SilentlyContinue }
+}
+if ((Test-Path $WorkDir) -and -not (Get-ChildItem -LiteralPath $WorkDir -Force)) { Remove-Item -LiteralPath $WorkDir -Force }
+Write-Host 'Fichiers temporaires de compilation supprimés.'
+
+foreach ($line in $tools) {
+    $id, $label = $line -split '\|', 2
+    if (Ask-Yes "Désinstaller $label (installé par ce script, inutile pour jouer) ?") {
+        & winget uninstall --id $id -e
+    }
+}
+if (Test-Path -LiteralPath $Package) {
+    Write-Host "`nVotre paquet Xbox 360 n'est plus nécessaire pour jouer : $Package"
+    Write-Host "Si c'est votre seule copie, gardez-la : elle servira pour réinstaller." -ForegroundColor Yellow
+    if (Ask-Yes 'Le supprimer définitivement ?') { Remove-Item -LiteralPath $Package -Force; Write-Host 'Paquet supprimé.' }
+}
+
 Say 'Terminé'
 Write-Host "Lancez le jeu avec le raccourci du Bureau. Menu des options : F1, ou le bouton Back de la manette."
-Write-Host "Le dossier $WorkDir peut être supprimé pour récupérer de la place."
+
+# En dernier : le kit lui-même. Jamais s'il s'agit d'un dépôt git (copie de développement).
+if (-not (Test-Path (Join-Path $kit '.git')) -and (Ask-Yes "Supprimer aussi le kit d'installation ($kit) ?")) {
+    $own = 'installer', 'project', 'docs', 'README.md', 'LISEZMOI.txt', '.gitignore', '.gitattributes', 'Installer.bat'
+    $cmds = foreach ($name in $own) {
+        $path = Join-Path $kit $name
+        if (Test-Path -LiteralPath $path -PathType Container) { "rd /s /q `"$path`"" }
+        elseif (Test-Path -LiteralPath $path) { "del /f /q `"$path`"" }
+    }
+    # Différé : Installer.bat est encore en cours d'exécution. Le dossier ne part que s'il est vide.
+    $all = 'ping -n 4 127.0.0.1 >nul & ' + ($cmds -join ' & ') + " & rd `"$kit`""
+    Start-Process cmd.exe -ArgumentList "/c `"$all`"" -WindowStyle Hidden -WorkingDirectory $env:TEMP
+    Write-Host 'Le kit sera supprimé dans quelques secondes.'
+}

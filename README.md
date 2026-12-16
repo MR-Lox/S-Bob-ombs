@@ -40,9 +40,16 @@ Xbox 360), obtenu par recompilation statique avec le [SDK ReXGlue](https://githu
 L'installeur télécharge le SDK ReXGlue 0.15.0 depuis sa publication officielle et vérifie son
 empreinte.
 
+## Nettoyage après installation
+
+- Les fichiers temporaires de compilation sont supprimés automatiquement (gardés en cas d'échec).
+- L'installeur **propose**, sans jamais l'imposer, de désinstaller les outils qu'il a lui-même
+  installés, de supprimer votre paquet Xbox 360 et de supprimer le kit. La réponse par défaut est non.
+- Si le paquet est votre seule copie du jeu, gardez-le.
+
 ## En cas de problème
 
-- Journal de compilation : `%LOCALAPPDATA%\S-Bob-ombs-build\build.log`
+- Si la compilation échoue, son journal est dans `%LOCALAPPDATA%\S-Bob-ombs-build\build.log`
 - Seule la version du jeu pour laquelle le portage a été écrit est acceptée.
 - Désinstaller : supprimez `%LOCALAPPDATA%\Programs\S-Bob-ombs` et le raccourci (copiez d'abord le
   sous-dossier `user` pour garder vos sauvegardes).
