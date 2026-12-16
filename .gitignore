@@ -1,0 +1,10 @@
+# Jamais de fichier du jeu ni de code généré à partir de lui
+assets/
+generated/
+out/
+*.xex
+gamedata*
+*.zip
+*.exe
+*.dll
+*.log
