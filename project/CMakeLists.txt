@@ -29,4 +29,15 @@ else ()
 endif ()
 
 rexglue_setup_target(scott_pilgrim)
+
+# Executable icon: src/scott.ico if the player put one there, else the bundled src/sp.ico.
+if (WIN32)
+  set(app_icon "${CMAKE_CURRENT_SOURCE_DIR}/src/scott.ico")
+  if (NOT EXISTS "${app_icon}")
+    set(app_icon "${CMAKE_CURRENT_SOURCE_DIR}/src/sp.ico")
+  endif ()
+  enable_language(RC)
+  file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/icon.rc" CONTENT "1 ICON \"${app_icon}\"\n")
+  target_sources(scott_pilgrim PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/icon.rc")
+endif ()
 target_link_libraries(scott_pilgrim PRIVATE scott_pilgrim_common)

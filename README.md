@@ -47,6 +47,11 @@ empreinte.
   installés, de supprimer votre paquet Xbox 360 et de supprimer le kit. La réponse par défaut est non.
 - Si le paquet est votre seule copie du jeu, gardez-le.
 
+## Icône
+
+Le jeu reçoit une icône « SP ». Pour utiliser la vôtre, placez un fichier `scott.ico` dans
+`project\src` **avant** de lancer `Installer.bat`.
+
 ## En cas de problème
 
 - Si la compilation échoue, son journal est dans `%LOCALAPPDATA%\S-Bob-ombs-build\build.log`
